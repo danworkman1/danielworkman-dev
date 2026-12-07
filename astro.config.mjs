@@ -16,8 +16,9 @@ export default defineConfig({
     plugins: [
       tailwindcss(),
       // Uploads source maps so Sentry stack traces are readable (#17). Only
-      // active where SENTRY_AUTH_TOKEN is set — Workers Builds on pushes to
-      // main — so CI and everyday local builds skip the upload entirely.
+      // active where SENTRY_AUTH_TOKEN is set — both Workers Builds triggers,
+      // main and preview branches — so CI and everyday local builds skip the
+      // upload entirely.
       sentryVitePlugin({
         org: 'daniel-workman',
         project: 'danielworkmandev',
