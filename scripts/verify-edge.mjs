@@ -23,7 +23,10 @@ function assert(cond, msg) {
 }
 
 console.log('› building…');
-execSync('pnpm build', { stdio: 'inherit' });
+// Build without SENTRY_AUTH_TOKEN even if the shell exports it: with a token the
+// plugin uploads a release for a build that never ships, then deletes the maps
+// check 4 needs.
+execSync('pnpm build', { stdio: 'inherit', env: { ...process.env, SENTRY_AUTH_TOKEN: '' } });
 
 // Prerender output must exist on disk (proves the pages are static, not SSR).
 for (const f of ['index.html', 'blog/index.html', 'projects/index.html']) {
@@ -76,6 +79,15 @@ try {
   const page = await fetch(`${BASE}/blog`);
   assert(page.status === 200, `/blog returns 200 (got: ${page.status})`);
   assert((page.headers.get('content-type') || '').includes('text/html'), `/blog is text/html`);
+
+  // 4. A tokenless build leaves Sentry's hidden source maps in dist/client;
+  //    .assetsignore must keep them off the CDN.
+  const mapName = astroDir.find((f) => f.endsWith('.map'));
+  assert(mapName, 'tokenless build left a .map in dist/client/_astro to check');
+  if (mapName) {
+    const map = await fetch(`${BASE}/_astro/${mapName}`);
+    assert(map.status === 404, `/_astro/${mapName} is not served (got: ${map.status})`);
+  }
 } finally {
   try {
     process.kill(-dev.pid, 'SIGTERM'); // negative pid = kill the whole group

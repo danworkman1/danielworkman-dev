@@ -32,6 +32,13 @@ export default defineConfig({
         sourcemaps: {
           filesToDeleteAfterUpload: ['dist/**/*.map'],
         },
+        // The plugin only logs a failed upload by default, so every deploy
+        // since the org rename went out green with no maps in Sentry. It only
+        // runs with a token, i.e. on a deploy build, so fail the build. To
+        // ship during a Sentry outage, remove the token from the build vars.
+        errorHandler: (err) => {
+          throw err;
+        },
       }),
     ],
     build: {
