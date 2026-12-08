@@ -28,11 +28,11 @@ export default defineConfig({
           filesToDeleteAfterUpload: ['dist/**/*.map'],
         },
         // The plugin only logs a failed upload by default, so every deploy
-        // since the org rename went out green with no maps in Sentry. Fail
-        // the Workers Build instead; a local build still just warns.
+        // since the org rename went out green with no maps in Sentry. It only
+        // runs with a token, i.e. on a deploy build, so fail the build. To
+        // ship during a Sentry outage, remove the token from the build vars.
         errorHandler: (err) => {
-          if (process.env.WORKERS_CI) throw err;
-          console.warn(err);
+          throw err;
         },
       }),
     ],

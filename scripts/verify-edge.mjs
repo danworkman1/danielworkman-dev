@@ -23,7 +23,10 @@ function assert(cond, msg) {
 }
 
 console.log('› building…');
-execSync('pnpm build', { stdio: 'inherit' });
+// Build without SENTRY_AUTH_TOKEN even if the shell exports it: with a token the
+// plugin uploads a release for a build that never ships, then deletes the maps
+// check 4 needs.
+execSync('pnpm build', { stdio: 'inherit', env: { ...process.env, SENTRY_AUTH_TOKEN: '' } });
 
 // Prerender output must exist on disk (proves the pages are static, not SSR).
 for (const f of ['index.html', 'blog/index.html', 'projects/index.html']) {
