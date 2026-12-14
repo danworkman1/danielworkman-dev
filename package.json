@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "prebuild": "pnpm cf-typegen",
     "build": "astro build",
-    "postbuild": "cp .assetsignore dist/.assetsignore",
+    "postbuild": "echo >> dist/client/.assetsignore && cat .assetsignore >> dist/client/.assetsignore",
     "deploy": "pnpm build && pnpm exec wrangler deploy",
     "preview": "astro preview",
     "astro": "astro",

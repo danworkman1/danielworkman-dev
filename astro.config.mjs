@@ -16,16 +16,28 @@ export default defineConfig({
     plugins: [
       tailwindcss(),
       // Uploads source maps so Sentry stack traces are readable (#17). Only
-      // active where SENTRY_AUTH_TOKEN is set (the deploying machine) — CI
-      // and everyday local builds skip the upload entirely.
+      // active where SENTRY_AUTH_TOKEN is set — both Workers Builds triggers,
+      // main and preview branches — so CI and everyday local builds skip the
+      // upload entirely.
       sentryVitePlugin({
-        org: 'daniel-workmsn',
+        org: 'daniel-workman',
         project: 'danielworkmandev',
         authToken: process.env.SENTRY_AUTH_TOKEN,
         disable: !process.env.SENTRY_AUTH_TOKEN,
         telemetry: false,
+        // Workers Builds sets WORKERS_CI_COMMIT_SHA. The plugin injects the
+        // release into the bundle, so the browser SDK tags events with it
+        // without init() naming one.
+        release: { name: process.env.WORKERS_CI_COMMIT_SHA },
         sourcemaps: {
           filesToDeleteAfterUpload: ['dist/**/*.map'],
+        },
+        // The plugin only logs a failed upload by default, so every deploy
+        // since the org rename went out green with no maps in Sentry. It only
+        // runs with a token, i.e. on a deploy build, so fail the build. To
+        // ship during a Sentry outage, remove the token from the build vars.
+        errorHandler: (err) => {
+          throw err;
         },
       }),
     ],

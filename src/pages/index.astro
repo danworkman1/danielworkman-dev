@@ -2,6 +2,7 @@
 export const prerender = true;
 
 import Layout from '../layouts/Layout.astro';
+import ProjectGallery from '../components/ProjectGallery.astro';
 import profile from '../data/profile.json';
 import projects from '../data/projects.json';
 import { TURNSTILE_SITE_KEY } from '../config';
@@ -53,43 +54,7 @@ const turnstileSiteKey = TURNSTILE_SITE_KEY;
 			</a>
 		</div>
 		
-		<div class="grid grid-cols-1 gap-12">
-			{featuredProjects.map((project) => {
-				const isComingSoon = project.comingSoon ?? false;
-				const ProjectCard = isComingSoon ? 'div' : 'a';
-
-				return (
-				<ProjectCard href={isComingSoon ? undefined : `/projects/${project.slug}`} class:list={[
-					'block relative bg-white border border-slate-100 rounded-3xl p-8 md:p-12 transition-all duration-500',
-					!isComingSoon && 'group hover:border-forest-100 hover:shadow-2xl hover:shadow-forest-900/5'
-				]}>
-					<div class="grid md:grid-cols-[1fr_2.5fr] gap-8 md:gap-16">
-						<div class="space-y-4">
-							<div class="text-forest-500 font-mono text-xs font-bold uppercase tracking-[0.2em]">
-								{project.company}
-							</div>
-							<div class="flex flex-wrap gap-2">
-								{project.tech.slice(0, 3).map(t => (
-									<span class="tag">{t}</span>
-								))}
-							</div>
-						</div>
-						<div class="space-y-6">
-							<h3 class:list={[
-								'text-3xl md:text-4xl font-bold text-slate-900 transition-colors',
-								!isComingSoon && 'group-hover:text-forest-700'
-							]}>
-								{project.title}
-							</h3>
-							<p class="text-slate-600 text-lg md:text-xl leading-relaxed">
-								{project.description}
-							</p>
-						</div>
-					</div>
-				</ProjectCard>
-				);
-			})}
-		</div>
+		<ProjectGallery projects={featuredProjects} />
 	</section>
 
 	<!-- Experience/About Section -->
@@ -177,6 +142,7 @@ const turnstileSiteKey = TURNSTILE_SITE_KEY;
 							data-theme="dark"
 							data-appearance="interaction-only"
 							data-action="contact"
+							data-error-callback="onTurnstileError"
 						></div>
 					) : (
 						<p class="rounded-xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm font-semibold text-amber-100">
@@ -193,7 +159,24 @@ const turnstileSiteKey = TURNSTILE_SITE_KEY;
 		</div>
 	</section>
 	{turnstileSiteKey && (
-		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+		<>
+			<script is:inline>
+				// Without an error callback Turnstile throws on every failed challenge,
+				// so each bot it turned away landed in Sentry as an uncaught error.
+				// 300xxx/600xxx are the codes Cloudflare classes as bot behaviour, so mark
+				// them handled; spikes in those show in Turnstile's analytics. Anything
+				// else (bad sitekey, unauthorised domain) breaks the form for everyone:
+				// rethrow it outside Turnstile's own try/catch so Sentry still sees it.
+				// Inline so it's on window before api.js looks it up at render.
+				window.onTurnstileError = function (code) {
+					if (code.startsWith('300') || code.startsWith('600')) return true;
+					setTimeout(function () {
+						throw new Error('[Cloudflare Turnstile] Error: ' + code);
+					});
+				};
+			</script>
+			<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+		</>
 	)}
 	<script>
 		const form = document.querySelector<HTMLFormElement>('#contact-form');
