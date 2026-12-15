@@ -5,6 +5,7 @@ interface Preview { layout?: 'phones' | 'terminal'; images: PreviewImage[]; }
 
 const { slug, title } = Astro.props;
 const previews: Record<string, Preview> = {
+  'mycare-nursing-planner': { images: [{ src: '/projects/mycare-nursing-planner/roster-board.webp', alt: 'MyCare Nursing Planner roster board showing a week of visits per staff member', width: 2000, height: 1188 }] },
   localore: {
     layout: 'phones',
     images: [
